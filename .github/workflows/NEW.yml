@@ -51,8 +51,8 @@ jobs:
 
     - name: Create ngrok TCP tunnel
       run: |
-        .\ngrok\ngrok.exe authtoken "${{ github.event.inputs.ngrok_token }}"
-        $proc = Start-Process -FilePath "$(Get-Location)\ngrok\ngrok.exe" -ArgumentList "tcp 3389" -PassThru -NoNewWindow
+        .\ngrok.exe authtoken "${{ github.event.inputs.ngrok_token }}"
+        $proc = Start-Process -FilePath "$(Get-Location)\ngrok.exe" -ArgumentList "tcp 3389" -PassThru -NoNewWindow
         Start-Sleep 10
         $proc
 
