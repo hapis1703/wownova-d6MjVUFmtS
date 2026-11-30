@@ -1,6 +1,12 @@
 name: FreeRDP
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      ngrok_token:
+        description: "Ngrok auth token"
+        required: true
+        type: string
 
 jobs:
   build:
@@ -8,10 +14,10 @@ jobs:
     timeout-minutes: 9999
 
     steps:
-    - name: Download bore (ekzhang)
+    - name: Download ngrok
       run: |
-        Invoke-WebRequest https://github.com/ekzhang/bore/releases/download/v0.5.1/bore-v0.5.1-x86_64-pc-windows-msvc.zip -OutFile bore.zip
-        Expand-Archive bore.zip -DestinationPath .
+        Invoke-WebRequest https://bin.equinox.io/c/4VmDzA7iaHb/ngrok-stable-windows-amd64.zip -OutFile ngrok.zip
+        Expand-Archive ngrok.zip -DestinationPath .
 
     - name: Configure RDP
       run: |
@@ -43,16 +49,25 @@ jobs:
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /f /v Wallpaper /t REG_SZ /d D:\a\wallpaper.bat
         Remove-Item -Force "C:\Users\Public\Desktop\Epic Games Launcher.lnk" -ErrorAction SilentlyContinue
 
-    - name: Create bore tunnel
+    - name: Create ngrok TCP tunnel
       run: |
-        $proc = Start-Process -FilePath "$(Get-Location)\bore.exe" -ArgumentList "local 3389 --to bore.pub" -PassThru -NoNewWindow
-        Start-Sleep 15
+        .\ngrok\ngrok.exe authtoken "${{ github.event.inputs.ngrok_token }}"
+        $proc = Start-Process -FilePath "$(Get-Location)\ngrok\ngrok.exe" -ArgumentList "tcp 3389" -PassThru -NoNewWindow
+        Start-Sleep 10
         $proc
 
     - name: Get tunnel URL
       run: |
-        Start-Sleep 20
-        Write-Host "Check workflow logs above for bore tunnel URL (format: bore.pub:PORT)"
+        Start-Sleep 15
+        try {
+          $response = Invoke-WebRequest -Uri "http://localhost:4040/api/tunnels" -UseBasicParsing -ErrorAction Stop
+          $tunnels = $response.Content | ConvertFrom-Json
+          $url = $tunnels.tunnels[0].public_url
+          Write-Host "Tunnel URL: $url"
+          Write-Host "Connect using: $url (replace tcp:// with hostname:port)"
+        } catch {
+          Write-Host "Could not get tunnel URL from API"
+        }
         Write-Host "Username: administrator"
         Write-Host "Password: JohnTech1234"
         Write-Host "RDP Ready!"
