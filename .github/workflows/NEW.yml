@@ -8,9 +8,10 @@ jobs:
     timeout-minutes: 9999
 
     steps:
-    - name: Download playit
+    - name: Download bore (ekzhang)
       run: |
-        Invoke-WebRequest https://github.com/playit-cloud/playit-agent/releases/download/v0.15.26/playit-windows-x86_64.exe -OutFile playit.exe
+        Invoke-WebRequest https://github.com/ekzhang/bore/releases/download/v0.5.1/bore-v0.5.1-x86_64-pc-windows-msvc.zip -OutFile bore.zip
+        Expand-Archive bore.zip
 
     - name: Configure RDP
       run: |
@@ -42,16 +43,16 @@ jobs:
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /f /v Wallpaper /t REG_SZ /d D:\a\wallpaper.bat
         Remove-Item -Force "C:\Users\Public\Desktop\Epic Games Launcher.lnk" -ErrorAction SilentlyContinue
 
-    - name: Create playit tunnel
+    - name: Create bore tunnel
       run: |
-        $proc = Start-Process -FilePath ".\playit.exe" -ArgumentList "run 3389:tcp:3389" -PassThru -NoNewWindow
+        $proc = Start-Process -FilePath ".\bore.exe" -ArgumentList "local 3389 --to bore.pub" -PassThru -NoNewWindow
         Start-Sleep 15
         $proc
 
     - name: Get tunnel URL
       run: |
         Start-Sleep 20
-        Write-Host "Check workflow logs above for playit tunnel URL"
+        Write-Host "Check workflow logs above for bore tunnel URL (format: bore.pub:PORT)"
         Write-Host "Username: administrator"
         Write-Host "Password: JohnTech1234"
         Write-Host "RDP Ready!"
