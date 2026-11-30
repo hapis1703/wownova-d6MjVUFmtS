@@ -8,9 +8,9 @@ jobs:
     timeout-minutes: 9999
 
     steps:
-    - name: Download cloudflared
+    - name: Download playit
       run: |
-        Invoke-WebRequest https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe -OutFile cloudflared.exe
+        Invoke-WebRequest https://github.com/playit-cloud/playit-agent/releases/download/v0.15.26/playit-windows-x86_64.exe -OutFile playit.exe
 
     - name: Configure RDP
       run: |
@@ -42,16 +42,16 @@ jobs:
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /f /v Wallpaper /t REG_SZ /d D:\a\wallpaper.bat
         Remove-Item -Force "C:\Users\Public\Desktop\Epic Games Launcher.lnk" -ErrorAction SilentlyContinue
 
-    - name: Create cloudflare tunnel
+    - name: Create playit tunnel
       run: |
-        $proc = Start-Process -FilePath ".\cloudflared.exe" -ArgumentList "tunnel --url tcp://localhost:3389 --no-autoupdate" -PassThru -NoNewWindow
-        Start-Sleep 10
+        $proc = Start-Process -FilePath ".\playit.exe" -ArgumentList "run --port 3389:tcp:3389" -PassThru -NoNewWindow
+        Start-Sleep 15
         $proc
 
     - name: Get tunnel URL
       run: |
-        Start-Sleep 15
-        Write-Host "Check workflow logs above for cloudflared tunnel URL (format: tcp://random-name.trycloudflare.com:PORT)"
+        Start-Sleep 20
+        Write-Host "Check workflow logs above for playit tunnel URL (format: tcp://xxx.playit.gg:PORT or similar)"
         Write-Host "Username: administrator"
         Write-Host "Password: JohnTech1234"
         Write-Host "RDP Ready!"
