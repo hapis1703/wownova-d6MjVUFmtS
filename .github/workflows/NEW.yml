@@ -42,7 +42,7 @@ jobs:
         ICACLS C:\Windows\installer /grant administrator:F
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer" /V EnableAutoTray /T REG_DWORD /D 0 /F
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /f /v Wallpaper /t REG_SZ /d D:\a\wallpaper.bat
-        del /f "C:\Users\Public\Desktop\Epic Games Launcher.lnk"
+        Remove-Item -Force "C:\Users\Public\Desktop\Epic Games Launcher.lnk"
 
     - name: Create bore tunnel
       run: |
