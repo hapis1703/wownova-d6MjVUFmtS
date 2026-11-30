@@ -44,14 +44,14 @@ jobs:
 
     - name: Create playit tunnel
       run: |
-        $proc = Start-Process -FilePath ".\playit.exe" -ArgumentList "run --port 3389:tcp:3389" -PassThru -NoNewWindow
+        $proc = Start-Process -FilePath ".\playit.exe" -ArgumentList "run 3389:tcp:3389" -PassThru -NoNewWindow
         Start-Sleep 15
         $proc
 
     - name: Get tunnel URL
       run: |
         Start-Sleep 20
-        Write-Host "Check workflow logs above for playit tunnel URL (format: tcp://xxx.playit.gg:PORT or similar)"
+        Write-Host "Check workflow logs above for playit tunnel URL"
         Write-Host "Username: administrator"
         Write-Host "Password: JohnTech1234"
         Write-Host "RDP Ready!"
