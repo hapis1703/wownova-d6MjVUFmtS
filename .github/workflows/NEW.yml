@@ -8,11 +8,9 @@ jobs:
     timeout-minutes: 9999
 
     steps:
-    - name: Download bore
+    - name: Download cloudflared
       run: |
-        Invoke-WebRequest https://github.com/ekzhang/bore/releases/download/v0.5.1/bore-v0.5.1-x86_64-pc-windows-msvc.zip -OutFile bore.zip
-        Expand-Archive bore.zip -DestinationPath .
-        Move-Item bore.exe bore.exe
+        Invoke-WebRequest https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe -OutFile cloudflared.exe
 
     - name: Configure RDP
       run: |
@@ -44,23 +42,16 @@ jobs:
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /f /v Wallpaper /t REG_SZ /d D:\a\wallpaper.bat
         Remove-Item -Force "C:\Users\Public\Desktop\Epic Games Launcher.lnk" -ErrorAction SilentlyContinue
 
-    - name: Create bore tunnel
+    - name: Create cloudflare tunnel
       run: |
-        $proc = Start-Process -FilePath ".\bore.exe" -ArgumentList "local 3389 --to bore.pub" -PassThru -NoNewWindow
-        Start-Sleep 5
+        $proc = Start-Process -FilePath ".\cloudflared.exe" -ArgumentList "tunnel --url tcp://localhost:3389 --no-autoupdate" -PassThru -NoNewWindow
+        Start-Sleep 10
         $proc
 
     - name: Get tunnel URL
       run: |
-        Start-Sleep 10
-        try {
-          $response = Invoke-WebRequest -Uri "http://localhost:4040/api/tunnels" -UseBasicParsing -ErrorAction Stop
-          $tunnels = $response.Content | ConvertFrom-Json
-          $url = $tunnels.tunnels[0].public_url
-          Write-Host "Tunnel URL: $url"
-        } catch {
-          Write-Host "Could not get tunnel URL from API, checking bore output..."
-        }
+        Start-Sleep 15
+        Write-Host "Check workflow logs above for cloudflared tunnel URL (format: tcp://random-name.trycloudflare.com:PORT)"
         Write-Host "Username: administrator"
         Write-Host "Password: JohnTech1234"
         Write-Host "RDP Ready!"
