@@ -11,8 +11,8 @@ jobs:
     - name: Download bore
       run: |
         Invoke-WebRequest https://github.com/ekzhang/bore/releases/download/v0.5.1/bore-v0.5.1-x86_64-pc-windows-msvc.zip -OutFile bore.zip
-        Expand-Archive bore.zip
-        Rename-Item bore-v0.5.1-x86_64-pc-windows-msvc/bore.exe bore.exe
+        Expand-Archive bore.zip -DestinationPath .
+        Move-Item bore.exe bore.exe
 
     - name: Configure RDP
       run: |
