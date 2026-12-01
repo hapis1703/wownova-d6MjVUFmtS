@@ -41,11 +41,11 @@ jobs:
     - name: Configure user
       run: |
         # Use existing runneradmin account (already in administrators group)
-        net user runneradmin "RunnerAdmin@123456"
+        net user runneradmin "RunAdm@1234"
         net user runneradmin /active:yes
         
-        # Also create a backup user with complex password
-        net user rdpuser "RdpUser@123456!" /add
+        # Also create a backup user with complex password (<=14 chars)
+        net user rdpuser "RdpUsr@1234!" /add
         net localgroup administrators rdpuser /add
         net user rdpuser /active:yes
         
@@ -69,7 +69,7 @@ jobs:
         Write-Host "=== Administrators group ==="
         net localgroup administrators
         # Test password with runas (dry run)
-        $securePwd = ConvertTo-SecureString "RunnerAdmin@123456" -AsPlainText -Force
+        $securePwd = ConvertTo-SecureString "RunAdm@1234" -AsPlainText -Force
         $cred = New-Object System.Management.Automation.PSCredential("runneradmin", $securePwd)
         try {
           Start-Process cmd.exe -Credential $cred -ArgumentList "/c echo Password works" -WindowStyle Hidden -ErrorAction Stop
@@ -105,11 +105,11 @@ jobs:
           Write-Host ""
           Write-Host "=== PRIMARY CREDENTIALS ==="
           Write-Host "Username: runneradmin"
-          Write-Host "Password: RunnerAdmin@123456"
+          Write-Host "Password: RunAdm@1234"
           Write-Host ""
           Write-Host "=== BACKUP CREDENTIALS ==="
           Write-Host "Username: rdpuser"
-          Write-Host "Password: RdpUser@123456!"
+          Write-Host "Password: RdpUsr@1234!"
           Write-Host ""
           Write-Host "=== IMPORTANT ==="
           Write-Host "If 'runneradmin' fails, try: .\runneradmin or $env:COMPUTERNAME\runneradmin"
