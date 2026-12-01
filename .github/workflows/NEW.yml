@@ -52,14 +52,13 @@ jobs:
     - name: Create ngrok TCP tunnel
       run: |
         .\ngrok.exe authtoken "${{ github.event.inputs.ngrok_token }}"
-        $proc = Start-Process -FilePath "$(Get-Location)\ngrok.exe" -ArgumentList "tcp 3389" -PassThru -NoNewWindow -RedirectStandardOutput ngrok.log
+        Start-Process -FilePath "$(Get-Location)\ngrok.exe" -ArgumentList "tcp 3389 --log-level debug" -WindowStyle Hidden
         Start-Sleep 10
-        $proc
 
     - name: Get tunnel URL
       run: |
         $url = $null
-        for ($i = 0; $i -lt 6; $i++) {
+        for ($i = 0; $i -lt 15; $i++) {
           Start-Sleep 10
           try {
             $response = Invoke-WebRequest -Uri "http://localhost:4040/api/tunnels" -UseBasicParsing -ErrorAction Stop
@@ -73,13 +72,13 @@ jobs:
         if ($url) {
           Write-Host "Tunnel URL: $url"
           Write-Host "Connect in Remote Desktop: $($url -replace 'tcp://', '')"
+          Write-Host "Username: administrator"
+          Write-Host "Password: JohnTech1234"
         } else {
-          Write-Host "Could not get URL from API. Check ngrok.log: "
-          Get-Content ngrok.log -ErrorAction SilentlyContinue
+          Write-Host "FAILED - no tunnel URL found"
+          Write-Host "Check if ngrok is running:"
+          Get-Process ngrok -ErrorAction SilentlyContinue
         }
-        Write-Host "Username: administrator"
-        Write-Host "Password: JohnTech1234"
-        Write-Host "RDP Ready!"
 
     - name: Keep alive
       run: |
