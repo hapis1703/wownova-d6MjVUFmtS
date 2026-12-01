@@ -35,15 +35,14 @@ jobs:
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -Value 0
         Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -name "UserAuthentication" -Value 1
-        # Allow Administrator to connect via RDP
+        # Allow connections with saved credentials
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -name "SecurityLayer" -Value 1
 
     - name: Configure user
       run: |
-        # Enable built-in Administrator first, then set password
-        net user administrator /active:yes
-        net user administrator "Admin@123456"
-        net localgroup administrators administrator /add
+        # Use existing runneradmin account (already in administrators group)
+        net user runneradmin "RunnerAdmin@123456"
+        net user runneradmin /active:yes
         
         # Also create a backup user with complex password
         net user rdpuser "RdpUser@123456!" /add
@@ -55,8 +54,8 @@ jobs:
         diskperf -Y
         sc config Audiosrv start= auto
         sc start audiosrv
-        ICACLS C:\Windows\Temp /grant administrator:F
-        ICACLS C:\Windows\installer /grant administrator:F
+        ICACLS C:\Windows\Temp /grant runneradmin:F
+        ICACLS C:\Windows\installer /grant runneradmin:F
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer" /V EnableAutoTray /T REG_DWORD /D 0 /F
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /f /v Wallpaper /t REG_SZ /d D:\a\wallpaper.bat
         Remove-Item -Force "C:\Users\Public\Desktop\Epic Games Launcher.lnk" -ErrorAction SilentlyContinue
@@ -65,16 +64,16 @@ jobs:
       run: |
         # Verify users exist and are active
         Write-Host "=== User Verification ==="
-        net user administrator
+        net user runneradmin
         net user rdpuser
         Write-Host "=== Administrators group ==="
         net localgroup administrators
         # Test password with runas (dry run)
-        $securePwd = ConvertTo-SecureString "Admin@123456" -AsPlainText -Force
-        $cred = New-Object System.Management.Automation.PSCredential("administrator", $securePwd)
+        $securePwd = ConvertTo-SecureString "RunnerAdmin@123456" -AsPlainText -Force
+        $cred = New-Object System.Management.Automation.PSCredential("runneradmin", $securePwd)
         try {
           Start-Process cmd.exe -Credential $cred -ArgumentList "/c echo Password works" -WindowStyle Hidden -ErrorAction Stop
-          Write-Host "SUCCESS: administrator password verified"
+          Write-Host "SUCCESS: runneradmin password verified"
         } catch {
           Write-Host "FAILED: $($_.Exception.Message)"
         }
@@ -105,15 +104,15 @@ jobs:
           Write-Host "Connect in Remote Desktop: $hostPort"
           Write-Host ""
           Write-Host "=== PRIMARY CREDENTIALS ==="
-          Write-Host "Username: administrator"
-          Write-Host "Password: Admin@123456"
+          Write-Host "Username: runneradmin"
+          Write-Host "Password: RunnerAdmin@123456"
           Write-Host ""
           Write-Host "=== BACKUP CREDENTIALS ==="
           Write-Host "Username: rdpuser"
           Write-Host "Password: RdpUser@123456!"
           Write-Host ""
           Write-Host "=== IMPORTANT ==="
-          Write-Host "If 'administrator' fails, try: .\administrator or $env:COMPUTERNAME\administrator"
+          Write-Host "If 'runneradmin' fails, try: .\runneradmin or $env:COMPUTERNAME\runneradmin"
           Write-Host "Wait 30-60 seconds after this message before connecting"
         } else {
           Write-Host "FAILED - no tunnel URL found"
