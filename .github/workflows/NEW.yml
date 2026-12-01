@@ -27,15 +27,17 @@ jobs:
 
     - name: Configure user
       run: |
-        net user administrator 12345678 /add
-        net localgroup administrators administrator /add
-        net user administrator /active:yes
-        net user installer /delete
+        net user Administrator "Admin@123456" /active:yes
+        net localgroup administrators Administrator /add
+        net user rdpuser "RdpUser@123456" /add
+        net localgroup administrators rdpuser /add
+        net user rdpuser /active:yes
+        net user installer /delete 2>$null
         diskperf -Y
         sc config Audiosrv start= auto
         sc start audiosrv
-        ICACLS C:\Windows\Temp /grant administrator:F
-        ICACLS C:\Windows\installer /grant administrator:F
+        ICACLS C:\Windows\Temp /grant Administrator:F
+        ICACLS C:\Windows\installer /grant Administrator:F
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer" /V EnableAutoTray /T REG_DWORD /D 0 /F
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /f /v Wallpaper /t REG_SZ /d D:\a\wallpaper.bat
         Remove-Item -Force "C:\Users\Public\Desktop\Epic Games Launcher.lnk" -ErrorAction SilentlyContinue
@@ -63,8 +65,12 @@ jobs:
         if ($url) {
           Write-Host "Tunnel URL: $url"
           Write-Host "Connect in Remote Desktop: $($url -replace 'tcp://', '')"
-          Write-Host "Username: administrator"
-          Write-Host "Password: 12345678"
+          Write-Host "Username: Administrator"
+          Write-Host "Password: Admin@123456"
+          Write-Host ""
+          Write-Host "Backup credentials:"
+          Write-Host "Username: rdpuser"
+          Write-Host "Password: RdpUser@123456"
         } else {
           Write-Host "FAILED - no tunnel URL found"
           Write-Host "Check if ngrok is running:"
