@@ -7,6 +7,17 @@ on:
         description: "Ngrok auth token"
         required: true
         type: string
+      keep_alive_hours:
+        description: "Keep-alive duration (hours)"
+        required: true
+        type: choice
+        options:
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+          - "5"
+        default: "2"
 
 jobs:
   build:
@@ -24,14 +35,21 @@ jobs:
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -Value 0
         Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -name "UserAuthentication" -Value 1
+        # Allow Administrator to connect via RDP
+        Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -name "SecurityLayer" -Value 1
 
     - name: Configure user
       run: |
+        # Enable built-in Administrator and set strong password
         net user Administrator "Admin@123456" /active:yes
         net localgroup administrators Administrator /add
+        
+        # Also create a backup user
         net user rdpuser "RdpUser@123456" /add
         net localgroup administrators rdpuser /add
         net user rdpuser /active:yes
+        
+        # Clean up installer user
         net user installer /delete 2>$null
         diskperf -Y
         sc config Audiosrv start= auto
@@ -42,16 +60,34 @@ jobs:
         REG ADD "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /f /v Wallpaper /t REG_SZ /d D:\a\wallpaper.bat
         Remove-Item -Force "C:\Users\Public\Desktop\Epic Games Launcher.lnk" -ErrorAction SilentlyContinue
 
+    - name: Verify user setup
+      run: |
+        # Verify users exist and are active
+        Write-Host "=== User Verification ==="
+        net user Administrator
+        net user rdpuser
+        Write-Host "=== Administrators group ==="
+        net localgroup administrators
+        # Test password with runas (dry run)
+        $securePwd = ConvertTo-SecureString "Admin@123456" -AsPlainText -Force
+        $cred = New-Object System.Management.Automation.PSCredential("Administrator", $securePwd)
+        try {
+          Start-Process cmd.exe -Credential $cred -ArgumentList "/c echo Password works" -WindowStyle Hidden -ErrorAction Stop
+          Write-Host "SUCCESS: Administrator password verified"
+        } catch {
+          Write-Host "FAILED: $($_.Exception.Message)"
+        }
+
     - name: Create ngrok TCP tunnel
       run: |
         .\ngrok.exe authtoken "${{ github.event.inputs.ngrok_token }}"
         Start-Process -FilePath "$(Get-Location)\ngrok.exe" -ArgumentList "tcp 3389 --log-level debug" -WindowStyle Hidden
-        Start-Sleep 10
+        Start-Sleep 15
 
     - name: Get tunnel URL
       run: |
         $url = $null
-        for ($i = 0; $i -lt 15; $i++) {
+        for ($i = 0; $i -lt 20; $i++) {
           Start-Sleep 10
           try {
             $response = Invoke-WebRequest -Uri "http://localhost:4040/api/tunnels" -UseBasicParsing -ErrorAction Stop
@@ -63,14 +99,21 @@ jobs:
           } catch { }
         }
         if ($url) {
+          $hostPort = $url -replace 'tcp://', ''
           Write-Host "Tunnel URL: $url"
-          Write-Host "Connect in Remote Desktop: $($url -replace 'tcp://', '')"
+          Write-Host "Connect in Remote Desktop: $hostPort"
+          Write-Host ""
+          Write-Host "=== PRIMARY CREDENTIALS ==="
           Write-Host "Username: Administrator"
           Write-Host "Password: Admin@123456"
           Write-Host ""
-          Write-Host "Backup credentials:"
+          Write-Host "=== BACKUP CREDENTIALS ==="
           Write-Host "Username: rdpuser"
           Write-Host "Password: RdpUser@123456"
+          Write-Host ""
+          Write-Host "=== IMPORTANT ==="
+          Write-Host "If 'Administrator' fails, try: .\Administrator or $env:COMPUTERNAME\Administrator"
+          Write-Host "Wait 30-60 seconds after this message before connecting"
         } else {
           Write-Host "FAILED - no tunnel URL found"
           Write-Host "Check if ngrok is running:"
@@ -79,7 +122,9 @@ jobs:
 
     - name: Keep alive
       run: |
-        $i = 120
+        $hours = ${{ github.event.inputs.keep_alive_hours }}
+        $i = $hours * 60
+        Write-Host "Keep-alive set to $hours hour(s) = $i minutes"
         do {
           Write-Host "Alive: $i minutes remaining"
           Sleep 60
