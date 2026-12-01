@@ -25,18 +25,9 @@ jobs:
         Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -name "UserAuthentication" -Value 1
 
-    - name: Setup wallpaper
-      run: |
-        Invoke-WebRequest https://raw.githubusercontent.com/30dayscoding/rdp/main/wallpaper.jpg -OutFile D:\a\wallpaper.jpg
-        REG ADD "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v TaskbarSmallIcons /t REG_DWORD /d 1 /f
-        reg add "HKCU\Control Panel\Desktop" /v Wallpaper /t REG_SZ /d D:\a\wallpaper.jpg /f
-        RUNDLL32.EXE user32.dll,UpdatePerUserSystemParameters
-        taskkill /f /im explorer.exe
-        start explorer.exe
-
     - name: Configure user
       run: |
-        net user administrator JohnTech1234 /add
+        net user administrator 12345678 /add
         net localgroup administrators administrator /add
         net user administrator /active:yes
         net user installer /delete
@@ -73,7 +64,7 @@ jobs:
           Write-Host "Tunnel URL: $url"
           Write-Host "Connect in Remote Desktop: $($url -replace 'tcp://', '')"
           Write-Host "Username: administrator"
-          Write-Host "Password: JohnTech1234"
+          Write-Host "Password: 12345678"
         } else {
           Write-Host "FAILED - no tunnel URL found"
           Write-Host "Check if ngrok is running:"
